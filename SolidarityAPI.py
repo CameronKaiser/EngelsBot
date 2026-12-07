@@ -392,7 +392,7 @@ class VerificationModal(discord.ui.Modal, title="Are you a DSA Member? Let's get
 
             if not solidarity_user or (solidarity_user.data['address']['zip_code'] and solidarity_user.data['address']['zip_code'][:5] != input_zipcode):
                 await interaction.response.send_message(
-                    content   = f"Sorry, we couldn't find a user matching email {input_email} and zipcode {input_zipcode} in our records. If you believe this to be an error, please open a ticket with the Steering Committee here: {CHANNELS.ABOUT.mention}\n\nNote: If you signed up to be a member within the past 4 hours, please try again later - it can take some time for the profile to be finalized in our system!",
+                    content   = f"Sorry, we couldn't find a user matching email {input_email} and zipcode {input_zipcode} in our records. If you believe this to be an error, please open a ticket with the Steering Committee here: {CHANNELS.ABOUT.mention}\n\nNote: If you signed up to be a member within the past 24 hours, please try again soon - it can take some time for the profile to be finalized in our system!",
                     ephemeral = True)
                 await CHANNELS.BOT_TESTING.send(f"Verification attempt by {interaction.user.mention}:\n> Sorry, we couldn't find a user matching email {input_email} and zipcode {input_zipcode} in our records. If you believe this to be an error, please open a ticket with the Steering Committee here: {CHANNELS.ABOUT.mention}\n\n> Note: If you signed up to be a member within the past 4 hours, please try again later - it can take some time for the profile to be finalized in our system!")
                 return

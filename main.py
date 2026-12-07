@@ -58,11 +58,16 @@ async def on_ready():
 
     client.loop.create_task(Airtable.get_quotes())
 
-    client.add_view(Ticket       .CreateTicketButton())
-    client.add_view(Ticket       .CloseTicketButton ())
-    client.add_view(SolidarityAPI.VerifyButton      ())
-    client.add_view(ButtonHub    .DiscordButtonHub  ())
-    client.add_view(ButtonHub    .ActionHub         ())
+    client.add_view(Ticket       .CreateTicketButton  ())
+    client.add_view(Ticket       .CloseTicketButton   ())
+    client.add_view(SolidarityAPI.VerifyButton        ())
+    client.add_view(ButtonHub    .DiscordButtonHub    ())
+    client.add_view(ButtonHub    .ActionHub           ())
+    client.add_view(ButtonHub    .NominationView      ())
+    client.add_view(ButtonHub    .DecideNominationView())
+    client.add_view(ButtonHub    .NominationViewMendo      ())
+    client.add_view(ButtonHub    .DecideNominationViewMendo())
+    client.add_view(ButtonHub    .CloseCommsTicketView     (None))
 
     if CHANNELS.DSA_CHATTING:
         client.loop.create_task(random_thought(CHANNELS.DSA_CHATTING))
@@ -341,9 +346,10 @@ async def slash_command(interaction: discord.Interaction):
 
 @tree.command(name="sync_events", description="Syncs all events from Solidarity Tech to Google Calendar", guild=discord.Object(id=GUILD_ID))
 async def slash_command(interaction: discord.Interaction):
-    if not is_admin(interaction.user.roles):
-        await interaction.response.send_message('sorry boss, admin only') # type: ignore
-        return
+    if not ROLES.CALENDAR_ADMIN in interaction.user.roles:
+        if not is_admin(interaction.user.roles):
+            await interaction.response.send_message('sorry boss, admin only') # type: ignore
+            return
 
     await interaction.response.defer()  # type: ignore
 
@@ -365,6 +371,63 @@ async def slash_command(interaction: discord.Interaction, channel_id: str):
         message = await channel.send(response)
 
     await interaction.response.send_message(f'Rules summoned at at: {message.jump_url}')  # type: ignore
+
+@tree.command(name="call_vote", description="Calls a vote with the input question", guild=discord.Object(id=GUILD_ID))
+async def slash_command(interaction: discord.Interaction, question: str):
+    if not is_admin(interaction.user.roles):
+        await interaction.response.send_message('sorry boss, admin only') # type: ignore
+        return
+
+    poll = discord.Poll(
+        question=question,
+        duration=datetime.timedelta(hours=1),  # Sets how long the poll is active
+        multiple=False  # True lets users pick multiple choices
+    )
+    poll.add_answer(text="Yes", emoji="✅")
+    poll.add_answer(text="No", emoji="❌")
+    poll.add_answer(text="Abstain", emoji="〰️")
+
+    await interaction.response.send_message(poll=poll)  # type: ignore
+
+@tree.command(name="spawn_nomination_post", description="Spawns a nomination post for convention", guild=discord.Object(id=GUILD_ID))
+async def slash_command(interaction: discord.Interaction, channel_id: str):
+    if not is_admin(interaction.user.roles):
+        await interaction.response.send_message("sorry boss, that's for admins only") # type: ignore
+        return
+
+    try:
+        embed = discord.Embed(
+            title       = "Nomination Process",
+            description = "We will be voting on 2027's Steering Committee at Convention on January 30th! You may nominate any member, including yourself, for any position. Should they accept, their candidacy will be announced here - you may thread the post to discuss if you'd like! In addition to this channel, all accepted nomination can be [tracked at a glance here](https://airtable.com/appU8994pqzpcf6eK/shrTgmkPR7BP5GSAm).\n\nIf you would like to nominate someone, please use the button below. All valid positions will be visible in the popup window.",
+            color       = discord.Color.red()
+        )
+
+        channel = await client.fetch_channel(int(channel_id))
+        message = await channel.send(embed=embed, view=ButtonHub.NominationView())
+        await interaction.response.send_message(f'Nomination System at: {message.jump_url}') # type: ignore
+
+    except Exception as e:
+        await interaction.response.send_message(f'shit borked idk, prolly add a proper channel ID ({e})') # type: ignore
+
+@tree.command(name="spawn_nomination_post_mendo", description="Spawns a nomination post for mendo convention", guild=discord.Object(id=GUILD_ID))
+async def slash_command(interaction: discord.Interaction, channel_id: str):
+    if not is_admin(interaction.user.roles):
+        await interaction.response.send_message("sorry boss, that's for admins only") # type: ignore
+        return
+
+    try:
+        embed = discord.Embed(
+            title       = "Nomination Process",
+            description = "You may nominate any Mendo-Lake member, including yourself, for any position. Should they accept, their candidacy will be announced here - you may thread the post to discuss if you'd like! In addition to this channel, all accepted nomination can be [tracked at a glance here](https://airtable.com/appU8994pqzpcf6eK/shrTgmkPR7BP5GSAm).\n\nIf you would like to nominate someone, please use the button below. All valid positions will be visible in the popup window.",
+            color       = discord.Color.green()
+        )
+
+        channel = await client.fetch_channel(int(channel_id))
+        message = await channel.send(embed=embed, view=ButtonHub.NominationViewMendo())
+        await interaction.response.send_message(f'Nomination System at: {message.jump_url}') # type: ignore
+
+    except Exception as e:
+        await interaction.response.send_message(f'shit borked idk, prolly add a proper channel ID ({e})') # type: ignore
 
 async def event_autocomplete(interaction: discord.Interaction, entry: str):
     data    = interaction.data

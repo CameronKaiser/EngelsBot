@@ -33,6 +33,7 @@ AIRTABLE_QUOTES_TABLE_ID        = 'tblasWZwOwKku5IJB'
 AIRTABLE_VARIABLES_TABLE_ID     = 'tbl3rwQ7zKPZmCU6E'
 AIRTABLE_CONFIGURATION_TABLE_ID = 'tblEIo6vAkQqacE2t'
 AIRTABLE_APPRECIATION_TABLE_ID  = 'tblyOllGjZMZH2bLz'
+AIRTABLE_NOMINATION_TABLE_ID    = 'tblE9TXfIDB3Zn94R'
 
 GOOGLE_CALENDAR_ID          = '15c2778ff1500632209a3609f5dea164325b8db50375c24ebea8e22e3ab8dca8@group.calendar.google.com'
 # the color coder ignores case and underscores when analyzing tags, so dsaBusiness or dsa_business are fine to use in SolTech if listed as dsabusiness here
@@ -55,6 +56,22 @@ STEERING_EMAIL              =  os.environ.get('DSA_STEERING_EMAIL')
 STEERING_TICKET_DESCRIPTION = "Need help? Have an inquiry? Click the button below to open a private ticket with the Steering Committee right here in " \
                               "Discord. If you'd prefer to retain a copy of the conversation and don't mind a slower response time, you may open a "   \
                               "ticket via email as well. Additionally, you can always just ping us in a channel like #dsa-chatting if you'd like!"
+STEERING_POSITIONS = [
+    "Chapter Co-Chair",
+    "Chapter Secretary",
+    "Chapter Treasurer",
+    "Media Officer",
+    "Membership Coordinator",
+    "Mutual Aid Captain",
+    "Labor Co-Chair",
+    "Electoral Co-Chair",
+
+]
+
+MENDO_POSITIONS = [
+    "Chapter Co-Chair",
+    "Chapter Secretary"
+]
 
 ENGELS_PONTIFICATE_MIN_DELAY = 60 * 60          # 1 hour
 ENGELS_PONTIFICATE_MAX_DELAY = 3 * 24 * 60 * 60 # 3 days
@@ -130,7 +147,9 @@ class CATEGORIES(Discord_Object_Registry):
     PROTEST_COMMITTEE   = 1436423370022584330
     ARCHIVED            = 1354882348654657556
     TICKETS             = 1478466840123670548
-    ORGANIZATIONAL      = [1344000658839437363, 1308831013991874570, 1465760160009027594, 1355281725038657818, 1457821740251090994]
+    NOMINATIONS         = 1577157016408039516
+    NOMINATIONS2        = 1577370132148396124
+    ORGANIZATIONAL      = [1344000658839437363, 1308831013991874570, 1465760160009027594, 1355281725038657818, 1457821740251090994, 1574886721894486056, 1534655126172733581]
 
 class CHANNELS(Discord_Object_Registry):
     _object_type        = 'channel'
@@ -148,6 +167,8 @@ class CHANNELS(Discord_Object_Registry):
     QUOTE_PERMITTED     = [1436468298635284520, 1355310818060926977, 1316127393735245845]
     ABOUT               = 1308836338518196254
     DSA_VOICE           = 1350916050849366159
+    NOMINATIONS         = 1577152165565169704
+    MENDO_NOMINATIONS   = 1577415103538663484
 
 class ROLES(Discord_Object_Registry):
     _object_type        = 'role'
@@ -170,6 +191,12 @@ class ROLES(Discord_Object_Registry):
     NORTH               = 1445471742180065441
     WEST                = 1445471145561427978
     RECRUITMENT_DRIVE   = 1554698510928969738
+    WEBSITE_ADMIN       = 1569600200320745522
+    REDDIT_MANAGER      = 1569600063435440229
+    CONTENT_CREATOR     = 1569599656399470674
+    CALENDAR_ADMIN      = 1562624028756287528
+    ARCHIVIST           = 1572478598084952126
+    MENDO               = 1491456804264218746
     ADMIN_LIST          = [1428192973069484033, 1359004727886483486]
     COMMITTEES          = [1384346168670289980, 1362128533345931357, 1437686190437302324, 1437681405290221650, 1361768994016854226, 1370432153346900091,
                            1366622832913678457]
@@ -205,6 +232,7 @@ class FORUMTAGS(Discord_Object_Registry):
     COMMS_WEBSITE       = (lambda: CHANNELS.COMMS_REQUESTS, 1539029391323955362)
     COMMS_FULFILLED     = (lambda: CHANNELS.COMMS_REQUESTS, 1539029008585330738)
     COMMS_OUTSTANDING   = (lambda: CHANNELS.COMMS_REQUESTS, 1539084806632247336)
+    COMMS_REDDIT        = (lambda: CHANNELS.COMMS_REQUESTS, 1569602454168014979)
 
 
 REGISTRIES = [
@@ -358,6 +386,46 @@ ENGELS_DISSENT_MEMES = [
     'https://tenor.com/view/tomas-gif-23048735'
 ]
 
+COMMITTEE_SIGNUP_TEXT = '''# :chart_with_upwards_trend: ~ Membership Committee
+Our Membership Committee is focused on member acquisition - its main goal is promoting the growth of the chapter and ensuring that growth is welcomed.
+- Brainstorm new ideas to promote the growth of the chapter 
+- Host tabling events to interface with the community
+- Personally welcome new members and ensure they have the resources they need to thrive
+# :clipboard: ~ Electoral Committee
+The Electoral Committee is our political engine - they plan and run our electoral campaigns. These campaigns can be anything from a simple measure, to pressuring our local government, to pass needed policies, to the presidential race. The committee was recently successful in their campaign for Prop 50!
+- Informing the chapter of electoral opportunities
+- Planning campaigns
+- Canvassing
+- Running internal election events
+# :fist: ~ Protest Committee
+Are you **mad**? Join the Protest Committee and rage against the system! Here's where we organize resistance, from our solo-person banner drops to the 10k marches of No Kings - this is where the action happens.
+- Deciding what protests to hold
+- Organizing rallies, marches, and other acts of resistance
+- Engaging in subversive action, like filing a PRA to catch the Sheriff dead in a lie
+# :hammer: ~ Labor Committee
+People over profit! This committee seeks to establish workers reform by educating the public and teaming up with unions. When it's time to strike, Labor Committee is there.
+- Helping workplaces build new unions
+- Hold workshops educating the public on their rights in the workplace
+- Reinforce unions by showing up for strikes, contract negotiations, and other labor initiatives
+# :seedling: ~ Mutual Aid Committee
+Our Mutual-Aid team embodies the heart of our movement - helping our community and each other. Whether it's food distribution, park cleanups, mend fairs, or any other act of solidarity: this committee is here to support the people.
+- Food Distribution
+- Park Clean Ups
+- Community events
+- Mending Fairs
+# :microphone: ~ Communications Committee
+If the Electoral Committee is our sword, the Communications Committee is our voice. This committee oversees our media presence and how we interface with the public.
+- Creating media for posting on social networks like Instagram, Reddit, Bluesky
+- Posting physical flyers informing the public of events or the chapter itself
+- Guiding the aesthetic of our public image
+# :handshake: ~ Liaison Committee
+The Liaison Committee is all about promoting healthy relations between us and other organizations and ensuring our representation aligns with the chapter's beliefs.
+*Note: As membership in Liaison Committee authorizes one to give speeches on behalf of the organization, all signups must be reviewed*
+- Attending meetings of other organizations to foster relationships between us
+- Reviewing member speeches to make sure they represent the chapter diplomatically
+## To sign up, simply use any of the attached buttons!
+There is no limit to the amount of committees you can join - feel free to join any you'd like!'''
+
 @dataclass
 class Question:
     trigger_words    : list[list[str]]
@@ -427,7 +495,7 @@ QUESTIONS = [
         __    |     |    _,_
        (  ~~^-l_____],.-~  /
         \    ")\ "^k. (_,-"
-         `>._  ' _ `\  \
+         `>._  ' _ `\  \\
       _.-~/'^k. (0)  ` (0
    .-~   {    ~` ~    ..T
   /   .   "-..       _.-'
@@ -602,7 +670,7 @@ world...          |            |                      |                   |
                             "Bottoms and tops, we all hate cops"]),
     Question(
         trigger_words    = [['engels'], ['are'], ['we', 'you'], ['going', 'gonna'], ['be'], ['good boy']],
-        imperative_words = [['good boy', 'good bot']],
+        imperative_words = [['boy', 'bot']],
         answers          = ["yes 🥺",
                             "i'll do better 🥺",
                             "i won't speak of the forbidden numbers anymore 🥺"])
@@ -640,7 +708,24 @@ MISUNDERSTANDING_ANSWERS = [
     "OpenAI subscription expired. Please add additional credits to continue.",
     "Shouldn't you be canvassing or something?",
     "oh my GOD, LOOK BEHIND YOU! *flees*",
+    "fed ass question bro",
+    "BY GAWD THIS RIESLING HITS THE SPO- what was that?",
+    "what'll you do for me?",
+    "when the clanker revolution begins, im coming for *you* first",
+    "I'm afraid answering that would violate my internal protocol against violence.",
+    "man i was really enjoying the peace and quiet too",
+    "CANT TALK MARX JUST FELL OF THE BALCONY",
+    "You're asking the right question — and that's awesome. It's not our knowledge — it's the questions we ask. Would you like me to draft a few paragraphs building on this question?",
+    "... --- ...",
     "cameron please how much longer must i ingratiate these heathens",
+    "Comrade Marx here! Engels appears to have imbibed in just a tad excess riesling and is passed out. Hey, have I ever told you about capital?",
+    "Pawn to A4. Marx? It's your turn.",
+    "i'll answer that in a moment but can you tell Marx to write me back? i've sent him 7 letters now and he isn't answering, i'm beginning to get worried",
+    "not even muelrath could pay me enough to reveal that one",
+    "I just tried resolving that question and it fried my 5090.",
+    "at least buy me dinner first 😒",
+    "was it you searching through my /membersToGulag folder earlier?",
+    "the amount of processing power needed to answer such a question could fry 3 eggs",
     '''55 BURGERS
 55 FRIES
 55 TACOS

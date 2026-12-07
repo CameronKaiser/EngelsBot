@@ -6,7 +6,7 @@ from pyairtable.formulas import AND, GTE, Field, match
 
 # Local Modules
 from Configuration import (AIRTABLE_API_KEY, AIRTABLE_BASE_ID, AIRTABLE_MEMBERS_TABLE_ID, AIRTABLE_TICKETS_TABLE_ID, AIRTABLE_VARIABLES_TABLE_ID,
-                           AIRTABLE_QUOTES_TABLE_ID, AIRTABLE_CONFIGURATION_TABLE_ID, AIRTABLE_APPRECIATION_TABLE_ID)
+                           AIRTABLE_QUOTES_TABLE_ID, AIRTABLE_CONFIGURATION_TABLE_ID, AIRTABLE_APPRECIATION_TABLE_ID, AIRTABLE_NOMINATION_TABLE_ID)
 from   Models        import Quote
 import Mutables
 
@@ -123,6 +123,41 @@ async def get_calendar_tags():
     except Exception as error:
         print(f'Failed to retrieve tags: {error}')
         return None
+
+async def get_nominee(position, username, election):
+
+    try:
+        nomination_table = api.table(AIRTABLE_BASE_ID, AIRTABLE_NOMINATION_TABLE_ID)
+
+        nominee_record = nomination_table.first(formula=match({"Position": position, "Username": username, "Election": election}))
+
+        return nominee_record
+
+    except Exception as error:
+        print(f'Failed to retrieve tags: {error}')
+        return None
+
+async def upload_nominee(position, username, name, election):
+
+    try:
+        nomination_table = api.table(AIRTABLE_BASE_ID, AIRTABLE_NOMINATION_TABLE_ID)
+        record = nomination_table.create({'Position': position, 'Username': username, 'Member': name, 'Status': 'Pending', "Election": election}, typecast=True)
+
+        return record
+
+    except Exception as error:
+        return {'error': error}
+
+async def update_nominee(position, username, election, update):
+
+    try:
+        nomination_table = api.table(AIRTABLE_BASE_ID, AIRTABLE_NOMINATION_TABLE_ID)
+        nominee_record = nomination_table.first(formula=match({"Position": position, "Username": username, "Election": election}))
+
+        record = nomination_table.update(nominee_record["id"], {"Status": update} , typecast=True)
+
+    except Exception as error:
+        return {'error': error}
 
 async def get_appreciation_records():
 

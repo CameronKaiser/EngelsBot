@@ -116,7 +116,7 @@ async def acquire_wisdom(message):
 
 async def check_election(channel):
     print('1')
-    if Mutables.governor_election_last_modified is None or Mutables.local_election_last_modified is None:
+    if Mutables.local_election_last_modified is None:
         await get_election_results()
         return
 
@@ -132,15 +132,12 @@ async def check_election(channel):
     print(f'{previous_local_time} vs {Mutables.local_election_last_modified}')
     print(f'{previous_governor_time} vs {Mutables.governor_election_last_modified}')
 
-    if Mutables.governor_election_last_modified != previous_governor_time:
-        new_governor_results = "# 🚨 NEW GOVERNOR RESULTS!\n"
-
     if Mutables.local_election_last_modified != previous_local_time:
         new_local_results = "# 🚨 NEW SONOMA COUNTY RESULTS!\n"
 
    # if new_governor_results or new_local_results:
     if new_local_results:
-        await channel.send(f"{new_governor_results}{new_local_results}{message}")
+        await channel.send(f"{new_local_results}{message}")
 
 async def get_sonoma_election_link():
     async with async_playwright() as p:
@@ -172,7 +169,7 @@ async def get_sonoma_election_link():
 
         page = await context.new_page()
 
-        await page.goto("https://results.enr.clarityelections.com/CA/Sonoma/126199/web.345435/#/summary", wait_until="networkidle")
+        await page.goto("https://results.enr.clarityelections.com/CA/Sonoma/127275/web.345435/#/summary", wait_until="networkidle")
 
         await page.wait_for_selector(f"[aria-label='Download Summary CSV']")
         element = await page   .query_selector(f"[aria-label='Download Summary CSV']")
@@ -183,10 +180,11 @@ async def get_sonoma_election_link():
 
 async def get_election_results():
     joanna_results = [['Candidate', 'Votes', 'Percentage']]
+    quinn_results  = [['Candidate', 'Votes', 'Percentage']]
+    sarah_results  = [['Candidate', 'Votes', 'Percentage']]
     bagby_results  = [['Candidate', 'Votes', 'Percentage']]
-    steyer_results = [['Candidate', 'Votes', 'Percentage']]
-
-    valid_governors = ['Tom Steyer', 'Katie Porter', 'Chad Bianco', 'Xavier Becerra', 'Steve Hilton']
+    jackie_results = [['Candidate', 'Votes', 'Percentage']]
+    kim_results    = [['Candidate', 'Votes', 'Percentage']]
 
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -213,32 +211,35 @@ async def get_election_results():
                 if 'County Supervisor, 2nd District' in row[1]:
                     name = row[2] if row[2] == 'JOANNA PAUN' else row[2].title()
                     joanna_results.append([name, format(int(row[4]), ","), row[5] + '%'])
-                elif row[1] == 'Governor (Vote For 1)' and row[2] in valid_governors:
-                    name = row[2] if row[2] == 'TOM STEYER' else row[2].title()
-                    steyer_results.append([name, format(int(row[4]), ","), row[5] + '%'])
+                elif 'Governing Board Member, Sonoma County Board of Education, Trustee Area 2' in row[1]:
+                    name = row[2] if row[2] == 'CAITLIN QUINN' else row[2].title()
+                    quinn_results.append([name, format(int(row[4]), ","), row[5] + '%'])
+                elif 'Governing Board Member, Petaluma Joint Union High School District, Trustee Area 5' in row[1]:
+                    name = row[2] if row[2] == 'SARAH SEITCHIK SEBASTIAN' else row[2].title()
+                    sarah_results.append([name, format(int(row[4]), ","), row[5] + '%'])
                 elif 'County Supervisor, 4th District' in row[1]:
                     name = row[2] if row[2] == 'MELANIE BAGBY' else row[2].title()
                     bagby_results.append([name, format(int(row[4]), ","), row[5] + '%'])
-
-    response = requests.get("https://api.sos.ca.gov/returns/governor", headers=headers)
-
-    payload = response.json()
-
-    Mutables.governor_election_last_modified = payload.get('ReportingTime')
-
-    candidates = payload.get('candidates')
-    for candidate in candidates:
-        if candidate['Name'] in valid_governors:
-            name = 'TOM STEYER' if candidate['Name'] == 'Tom Steyer' else candidate['Name']
-            steyer_results.append([name, candidate['Votes'], candidate['Percent'] + '%'])
+                elif 'Member of the State Assembly, 12th District' in row[1]:
+                    name = row[2] if row[2] == 'JACKIE ELWARD' else row[2].title()
+                    jackie_results.append([name, format(int(row[4]), ","), row[5] + '%'])
+                elif 'Insurance Commissioner' in row[1]:
+                    name = row[2] if row[2] == 'JANE KIM' else row[2].title()
+                    kim_results.append([name, format(int(row[4]), ","), row[5] + '%'])
 
     return f'# 📈 Live Election Results\n' \
-           f"## Governor Race ({payload.get('ReportingTime')})\n" \
-           f'{tableize(steyer_results)}\n' \
            f'## District 2 Race ({formatted_time})\n'          \
            f'{tableize(joanna_results)}\n'   \
-           f'## District 4 Race ({formatted_time})\n'            \
-           f'{tableize(bagby_results)}'
+           f'## Petaluma BOE Race ({formatted_time})\n'            \
+           f'{tableize(quinn_results)}\n' \
+           f'## Petaluma School Board Race ({formatted_time})\n' \
+           f'{tableize(sarah_results)}\n' \
+           f'## District 4 Race ({formatted_time})\n' \
+           f'{tableize(bagby_results)}\n' \
+           f'## Assembly Race (JUST SONOMA) ({formatted_time})\n' \
+           f'{tableize(jackie_results)}\n' \
+           f'## Insurance Commissioner Race (JUST SONOMA) ({formatted_time})\n' \
+           f'{tableize(kim_results)}'
 
 async def get_branches(client):
     for branch in BRANCHES:
@@ -664,7 +665,7 @@ async def create_forum_digest(client, channel_to_post):
             continue
 
         async for thread in channel.archived_threads(limit=None):
-            if not thread.permissions_for(ROLES.DSA_MEMBER).read_messages:
+            if not (thread.permissions_for(ROLES.DSA_MEMBER).read_messages or thread.permissions_for(ROLES.DSA_DISCORDER).read_messages):
                 continue
 
             messages = 0
@@ -675,7 +676,7 @@ async def create_forum_digest(client, channel_to_post):
 
 
     for thread in C.GUILD.threads:
-        if not thread.permissions_for(ROLES.DSA_MEMBER).read_messages or thread.category not in C.CATEGORIES.ORGANIZATIONAL:
+        if not (thread.permissions_for(ROLES.DSA_MEMBER).read_messages or thread.permissions_for(ROLES.DSA_DISCORDER).read_messages) or thread.category not in C.CATEGORIES.ORGANIZATIONAL:
             continue
 
         messages = 0
@@ -694,7 +695,8 @@ async def create_forum_digest(client, channel_to_post):
 
     i = 1
     for thread, count in sorted_threads:
-        response += f'\n{i}. {thread.mention} - {count} messages'
+        if count != 0:
+            response += f'\n{i}. {thread.mention} - {count} messages'
 
         if i == 10:
             break
@@ -730,11 +732,11 @@ async def create_appreciation_digest(client, channel_to_post):
                f"Here are the anonymous notes of appreciation members have received this week!"
 
     for user in users:
-        response += f"\n- {user.mention}"
+        response += f"\n- To {user.mention}:"
 
         appreciations = users[user]
         if len(appreciations) == 1:
-            response += f" - \"*{appreciations[0]}*\""
+            response += f" \"*{appreciations[0]}*\""
         else:
             for appreciation in appreciations:
                 response += f"\n  - \"*{appreciation}*\""

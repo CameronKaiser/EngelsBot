@@ -145,10 +145,11 @@ class SolidarityEvent:
             description = event.get('description')
 
         if session.get('note'):
+            formatted_note = session.get('note').replace('<br>', '\n')
             if description:
-                description += f"\n\n{session.get('note')}"
+                description += f"\n\n{formatted_note}"
             else:
-                description = session.get('note')
+                description = formatted_note
 
         if event.get('event_page_url'):
             if description:
