@@ -518,6 +518,26 @@ async def slash_command(interaction: discord.Interaction):
     await HelperMethods.create_appreciation_digest(client, interaction.channel)
     await interaction  .delete_original_response  (                           )
 
+@tree.command(name="remind_nominees", description="Pings all nominee channels, reminding the nominee", guild=discord.Object(id=GUILD_ID))
+async def slash_command(interaction: discord.Interaction):
+    if not is_admin(interaction.user.roles):
+        await interaction.response.send_message('sorry boss, admin only') # type: ignore
+        return
+
+    await interaction.response.defer()  # type: ignore
+
+    nominees = 0
+
+    for channel in interaction.guild.channels:
+        if channel.category and "NOMINATIONS" in channel.category.name:
+            async for message in channel.history(limit=1, oldest_first=True):
+                nominee = message.mentions[0]
+
+            await channel.send(f"Hello {nominee.mention}, this is an automated ping to remind you of your open nomination. If you are still deciding then no worries!")
+            nominees += 1
+
+    await interaction.followup.send(f"Update pings sent to {nominees} nominees!")
+
 @tree.command(name="simulate_user_join", description="Simulates the joining of a new discord user for testing", guild=discord.Object(id=GUILD_ID))
 async def slash_command(interaction: discord.Interaction):
     if not is_admin(interaction.user.roles):
