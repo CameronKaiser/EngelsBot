@@ -73,6 +73,9 @@ MENDO_POSITIONS = [
     "Chapter Secretary"
 ]
 
+RATE_LIMIT_UTILITY = 1  # seconds, same message in same channel
+RATE_LIMIT_FUN     = 15 # seconds, per channel
+
 ENGELS_PONTIFICATE_MIN_DELAY = 60 * 60          # 1 hour
 ENGELS_PONTIFICATE_MAX_DELAY = 3 * 24 * 60 * 60 # 3 days
 
