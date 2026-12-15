@@ -102,6 +102,7 @@ async def on_ready():
       # scheduler.add_job(HelperMethods.check_election            , CronTrigger(minute      = "*/5"                ), args=[CHANNELS.DSA_CHATTING]        )
         scheduler.add_job(HelperMethods.announce_events           , CronTrigger(hour        = '0,5-23'             ), args=[client]                       )
         scheduler.add_job(HelperMethods.create_appreciation_digest, CronTrigger(day_of_week = 'sat',       hour = 9), args=[client, CHANNELS.DSA_BUSINESS])
+        scheduler.add_job(HelperMethods.list_welcomeable_members, CronTrigger(day_of_week = 'mon',       hour = 9), args=[client, CHANNELS.WELCOME_CHANNEL])
 
 # -------------------------------------------------------------------------------------------------------------------------------------------------------------
 #    ~ Cron Jobs ~
@@ -375,6 +376,16 @@ async def slash_command(interaction: discord.Interaction, channel_id: str):
         message = await channel.send(response)
 
     await interaction.response.send_message(f'Rules summoned at at: {message.jump_url}')  # type: ignore
+
+@tree.command(name="list_welcomeable_members", description="Lists the number of users that need to be welcomed", guild=discord.Object(id=GUILD_ID))
+async def slash_command(interaction: discord.Interaction, channel_id: str):
+    if not is_admin(interaction.user.roles):
+        await interaction.response.send_message('sorry boss, admin only') # type: ignore
+        return
+
+    channel = await client.fetch_channel(int(channel_id))
+
+    await HelperMethods.list_welcomeable_members(client, channel)
 
 @tree.command(name="call_vote", description="Calls a vote with the input question", guild=discord.Object(id=GUILD_ID))
 async def slash_command(interaction: discord.Interaction, question: str):

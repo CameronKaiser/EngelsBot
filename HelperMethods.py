@@ -78,6 +78,36 @@ async def get_predefined_objects(client):
 
         print()
 
+async def list_welcomeable_members(client, WELCOME_CHANNEL):
+
+    chapter_members = 0
+    branch_members  = 0
+
+    for user in client.solidarity_api.cached_users:
+        user_object = client.solidarity_api.cached_users[user]
+        data = user_object.data
+        custom_data = user_object.data.get("custom_user_properties")
+
+    #   Check if member
+        print(custom_data)
+        if custom_data.get('membership-status') and custom_data['membership-status'][0]['value'] == 'AfVqfj0n' and (data.get('chapter_id') == C.CHAPTER_ID or data.get('chapter_id') in C.BRANCHES):
+            if custom_data.get('welcome-status') and custom_data['welcome-status'][0]['label'] == 'Awaiting Welcome':
+                if data.get('chapter_id') == C.CHAPTER_ID:
+                    chapter_members += 1
+                else:
+                    branch_members += 1
+
+    message = ""
+
+    if chapter_members:
+        message += f"**Sonoma County** members in need of welcoming: {chapter_members}"
+
+    if branch_members:
+        message += f"\n**Branch** members in need of welcoming: {branch_members}"
+
+    if message:
+        await WELCOME_CHANNEL.send(message)
+
 async def acquire_wisdom(message):
     words = re.findall(r"[a-zA-Z]+", message)
 
