@@ -198,6 +198,17 @@ async def retire_appreciation_records(records):
         print(f'Failed to retire appreciation records: {error}')
         return None
 
+async def get_filtered_records(table_id, query):
+
+    try:
+        table = api.table(AIRTABLE_BASE_ID, table_id)
+        records = table.all(formula=match(query))
+
+        return records
+
+    except Exception as error:
+        print(f'Failed to retrieve quotes: {error}')
+        return None
 
 async def get_banned_scope_ids():
 

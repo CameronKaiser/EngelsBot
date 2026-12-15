@@ -1,10 +1,14 @@
 # Standard library
 import asyncio
 import datetime
+import os
 import random
 import statistics
+
+import requests
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron      import CronTrigger
+from collections import defaultdict
 
 # Third party
 import numpy as np
@@ -538,6 +542,97 @@ async def slash_command(interaction: discord.Interaction):
 
     await interaction.followup.send(f"Update pings sent to {nominees} nominees!")
 
+@tree.command(name="create_candidate_forums", description="Creates a set of forums for each race. Use only once", guild=discord.Object(id=GUILD_ID))
+async def slash_command(interaction: discord.Interaction):
+    if not is_admin(interaction.user.roles):
+        await interaction.response.send_message('sorry boss, admin only') # type: ignore
+        return
+
+    await interaction.response.defer()  # type: ignore
+
+    candidates = await Airtable.get_filtered_records(C.AIRTABLE_NOMINATION_TABLE_ID, {'Status': 'Accepted'})
+
+    race_map = defaultdict(dict)
+    for candidate in candidates:
+        fields = candidate['fields']
+        username = fields['Username']
+        race     = fields['Position']
+
+        user = interaction.guild.get_member_named(username)
+
+        candidate_map = race_map[race]
+        candidate_map[user] = fields
+
+    total_races      = 0
+    total_candidates = 0
+
+    for race in race_map:
+        forum = await CATEGORIES.LEADERSHIP_RACES.create_forum(
+            name=race,
+            reason="Engels automation",
+            topic="where does this show up?",
+            slowmode_delay=21600
+        )
+
+        candidate_map = race_map[race]
+        for candidate in candidate_map:
+
+            fields = candidate_map[candidate]
+
+            if not fields.get('Story'):
+                thread, _ = await forum.create_thread(
+                    name=fields['Member'],  # CHANGE TO Name WHEN LIVE
+                    content=f"**Candidate**: {fields['Member']}\n"
+                            f"**Position**: {race}\n"
+                            f"*Candidate did not answer the questionnaire, so further information is not available.*\n\n"
+                            f"**RULES**: You may post *one* positive motivation for this candidate if you please. Do not Direct Response others, and do not criticize other candidates. Do not leave negative reactions (positive reactions welcome!). If you have questions, prepare them for convention where you will be able to ask the candidates!\n\n"
+                            f"*Note*: This post will be locked until voting begins. After convention, post away!",
+                    slowmode_delay=21600,
+                )
+
+                await thread.edit(locked=True)
+
+                total_candidates += 1
+                continue
+
+            photo_url = fields['Photo'][0]['url'     ]
+            file_name = fields['Photo'][0]['filename']
+            photo_response = requests.get(photo_url)
+
+            with open(file_name, "wb") as file:
+                file.write(photo_response.content)
+
+            thread, _ = await forum.create_thread(
+                name=fields['Member'], # CHANGE TO Name WHEN LIVE
+                content=f"**Candidate**: {fields['Member']}\n"
+                        f"**Position**: {race}\n"
+                        f"**Caucus**: {fields['True Caucus']}\n"
+                        f"**Pronouns**: {fields['Pronouns'][0]}\n\n"
+                        f"**RULES**: You may post *one* positive motivation for this candidate if you please. Do not Direct Response others, and do not criticize other candidates. Do not leave negative reactions (positive reactions welcome!). If you have questions, prepare them for convention where you will be able to ask the candidates!\n\n"
+                        f"*Note*: This post will be locked until voting begins. After convention, post away!",
+                slowmode_delay=21600,
+                file=discord.File(file_name)
+            )
+
+            os.remove(file_name)
+
+            questionnaire = f"## {race} Questionnaire - Answered by {fields['Member']} ({candidate.mention})"
+            for field in C.CANDIDATE_QUESTIONNAIRE_FIELDS:
+                questionnaire += f"\n### {C.CANDIDATE_QUESTIONNAIRE_FIELDS[field]}\n{fields[field][0]}"
+
+            post_chunks = HelperMethods.prepare_response(questionnaire)
+
+            for post in post_chunks:
+                await thread.send(post, allowed_mentions=discord.AllowedMentions.none())
+
+            await thread.edit(locked=True)
+
+            total_candidates += 1
+
+        total_races += 1
+
+    await interaction.followup.send(f"Created {total_races} Race Forums for {total_candidates} Candidates")
+
 @tree.command(name="simulate_user_join", description="Simulates the joining of a new discord user for testing", guild=discord.Object(id=GUILD_ID))
 async def slash_command(interaction: discord.Interaction):
     if not is_admin(interaction.user.roles):
@@ -918,7 +1013,64 @@ async def slash_command(interaction: discord.Interaction, id: str, name: str):
         await interaction.followup.send(f"Category forumized: {forum.mention}")
 
     except Exception as e:
-        await interaction.followup.send_message(f'shit borked idk ({e})') # type: ignore
+        await interaction.followup.send(f'shit borked idk ({e})') # type: ignore
+
+@tree.command(name="copy_forum_post", description="Copies a forum post to a forum. Enter post ID and then Forum ID", guild=discord.Object(id=GUILD_ID))
+async def slash_command(interaction: discord.Interaction, post_id: str, destination_id: str):
+    if not is_admin(interaction.user.roles):
+        await interaction.response.send_message("sorry boss, that's for admins only") # type: ignore
+        return
+
+    post = await C.GUILD.fetch_channel(int(post_id))
+    forum = C.GUILD.get_channel(int(destination_id))
+
+    await interaction.response.defer() # type: ignore
+
+    messages = []
+
+    no_ping = discord.AllowedMentions(users=False, roles=False, everyone=False)
+
+    try:
+
+        async for message in post.history(limit=None):
+            member = message.author.display_name
+            urls   = []
+            for attachment in message.attachments:
+                urls.append(attachment.url)
+
+            message_to_send = f'**{member}**: {message.content}'
+
+            if urls:
+                message_to_send += '\n\n' + '\n'.join(urls)
+
+            messages.append(message_to_send)
+
+        thread, _ = await forum.create_thread(name=post.name, content=f"Archived version of {post.name}")
+
+        message_to_send = ''
+        for message in reversed(messages):
+            if len(message) + len(message_to_send) > 1998:
+                if len(message_to_send) > 2000:
+                    await thread.send(message_to_send[:2000 ], allowed_mentions=no_ping)
+                    await thread.send(message_to_send[ 2000:], allowed_mentions=no_ping)
+                else:
+                    await thread.send(message_to_send        , allowed_mentions=no_ping)
+                message_to_send = message
+            else:
+                message_to_send += f'\n\n{message}'
+
+    #   Catch and send the last message if there is one
+        if message_to_send:
+            if len(message_to_send) > 2000:
+                await thread.send(message_to_send[:2000], allowed_mentions=no_ping)
+                await thread.send(message_to_send[2000:], allowed_mentions=no_ping)
+            else:
+                await thread.send(message_to_send, allowed_mentions=no_ping)
+
+        await interaction.followup.send(f"Post moved: {thread.mention}")
+
+    except Exception as e:
+        await interaction.followup.send(f'shit borked idk ({e})') # type: ignore
 
 # -------------------------------------------------------------------------------------------------------------------------------------------------------------
 #    ~ Message Interactions ~

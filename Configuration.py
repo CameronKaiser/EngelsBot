@@ -68,6 +68,18 @@ STEERING_POSITIONS = [
 
 ]
 
+CANDIDATE_QUESTIONNAIRE_FIELDS = {
+    "Organizations": "Organizations",
+    "Story": "What is your DSA story?",
+    "Vision": "What is your vision for Sonoma County DSA?",
+    "Goals": "What would you like to accomplish in your leadership role?",
+    "Assessment": "What do you think this leadership role (and their team if applicable) has done well previously, and what would you do differently?",
+    "Chapter Priority": "What would you (and your team if applicable) prioritize in the next year?",
+    "Experience": "Describe any additional qualifications, skills, perspective, or experience you would bring to this position.",
+    "Fun Fact": "What is a fun fact about you unrelated to your political work?",
+    "Contact": "Contact"
+}
+
 MENDO_POSITIONS = [
     "Chapter Co-Chair",
     "Chapter Secretary"
@@ -149,6 +161,7 @@ class CATEGORIES(Discord_Object_Registry):
     TICKETS             = 1478466840123670548
     NOMINATIONS         = 1577157016408039516
     NOMINATIONS2        = 1577370132148396124
+    LEADERSHIP_RACES    = 1581024727273709608
     ORGANIZATIONAL      = [1344000658839437363, 1308831013991874570, 1465760160009027594, 1355281725038657818, 1457821740251090994, 1574886721894486056, 1534655126172733581]
 
 class CHANNELS(Discord_Object_Registry):

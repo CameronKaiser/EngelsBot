@@ -29,9 +29,10 @@ from Models import GovernmentMeeting
 from Configuration import (ROLES, GUILD_ID, REGISTRIES, BRANCHES, Branch)
 
 def is_admin(roles):
-    for role in roles:
-        if role in ROLES.ADMIN_LIST:
-            return True
+    if roles:
+        for role in roles:
+            if role in ROLES.ADMIN_LIST:
+                return True
 
     return False
 
